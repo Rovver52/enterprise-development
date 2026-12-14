@@ -91,17 +91,19 @@ internal sealed class OrderConsumer(
             }
         }
 
-        // Не блокируем следующие заказы и сохраняем исходное сообщение для разбора ошибки.
         try
         {
             await rejectedOrders.ProduceAsync($"{_topic}-dlt",
                 new Message<Null, string> { Value = record.Message.Value }, cancellationToken);
             logger.LogWarning("Отклонённый заказ отправлен в топик «{Topic}-dlt»", _topic);
         }
-        catch (KafkaException)
+        catch (KafkaException ex)
         {
-            consumer.Seek(record.TopicPartitionOffset);
-            throw;
+            cancellationToken.ThrowIfCancellationRequested();
+            // После исчерпания попыток Kafka подтверждаем запись без возврата к ней.
+            logger.LogCritical(ex,
+                "Не удалось отправить заказ в «{Topic}-dlt». Заказ пропущен. Исходная запись: {Position}",
+                _topic, record.TopicPartitionOffset);
         }
     }
 }

@@ -23,7 +23,11 @@ public static class KafkaExtensions
             settings.Config.ReconnectBackoffMs = 500;
             settings.Config.ReconnectBackoffMaxMs = 10000;
         });
-        builder.AddKafkaProducer<Null, string>("kafka");
+        builder.AddKafkaProducer<Null, string>("kafka", configureSettings: settings =>
+        {
+            // Ограничиваем общее время доставки в DLT, включая повторы самого клиента.
+            settings.Config.MessageTimeoutMs = 10000;
+        });
         builder.Services.AddHostedService<OrderConsumer>();
     }
 }

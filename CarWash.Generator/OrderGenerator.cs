@@ -2,15 +2,16 @@ using System.Net.Http.Json;
 using Bogus;
 using CarWash.Contracts.Requests;
 using CarWash.Contracts.Responses;
+using Microsoft.Extensions.Options;
 
 namespace CarWash.Generator;
 
 /// <summary>
 /// Формирует заказ для свободного бокса по актуальным справочникам автомойки.
 /// </summary>
-internal sealed class OrderGenerator(HttpClient api, IConfiguration configuration)
+internal sealed class OrderGenerator(HttpClient api, IOptions<GeneratorOptions> options)
 {
-    private readonly int _boxCount = configuration.GetValue<int>("Generator:BoxCount");
+    private readonly int _boxCount = options.Value.BoxCount;
     private readonly List<OrderRequest> _pending = [];
     private readonly Faker _faker = new();
 
@@ -24,7 +25,6 @@ internal sealed class OrderGenerator(HttpClient api, IConfiguration configuratio
     /// </summary>
     public async Task<OrderRequest?> GenerateAsync(CancellationToken cancellationToken)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(_boxCount);
         var orders = await api.GetFromJsonAsync<OrderResponse[]>("api/orders", cancellationToken) ?? [];
         var active = orders.Where(order => order.IsInProgress).ToArray();
         _pending.RemoveAll(sent => active.Any(order => order.BoxNumber == sent.BoxNumber && order.CarId == sent.CarId));
@@ -45,13 +45,12 @@ internal sealed class OrderGenerator(HttpClient api, IConfiguration configuratio
             return null;
 
         var car = _faker.PickRandom(availableCars);
-        return new OrderRequest
-        {
-            CustomerId = car.CustomerId,
-            CarId = car.Id,
-            WashServiceId = _faker.PickRandom(services).Id,
-            StartTime = DateTime.UtcNow,
-            BoxNumber = _faker.PickRandom(boxes)
-        };
+        return new Faker<OrderRequest>()
+            .RuleFor(order => order.CustomerId, car.CustomerId)
+            .RuleFor(order => order.CarId, car.Id)
+            .RuleFor(order => order.WashServiceId, faker => faker.PickRandom(services).Id)
+            .RuleFor(order => order.StartTime, _ => DateTime.UtcNow)
+            .RuleFor(order => order.BoxNumber, faker => faker.PickRandom(boxes))
+            .Generate();
     }
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Confluent.Kafka;
+using Microsoft.Extensions.Options;
 
 namespace CarWash.Generator;
 
@@ -10,20 +11,18 @@ internal sealed class OrderGeneratorService(
     OrderGenerator generator,
     IProducer<int, string> producer,
     IConfiguration configuration,
+    IOptions<GeneratorOptions> options,
     ILogger<OrderGeneratorService> logger) : BackgroundService
 {
+    private readonly int _intervalSeconds = options.Value.IntervalSeconds;
     private readonly string _topic = configuration["Kafka:Topic"]
         ?? throw new InvalidOperationException("Не задан топик заказов Kafka.");
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var seconds = configuration.GetValue<int>("Generator:IntervalSeconds");
-        if (seconds <= 0)
-            throw new InvalidOperationException("Интервал генерации должен быть положительным.");
-
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(seconds));
-        logger.LogInformation("Генератор заказов запущен. Интервал: {Seconds} с", seconds);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_intervalSeconds));
+        logger.LogInformation("Генератор заказов запущен. Интервал: {Seconds} с", _intervalSeconds);
         do
         {
             try
@@ -48,11 +47,19 @@ internal sealed class OrderGeneratorService(
             }
             catch (HttpRequestException ex)
             {
-                logger.LogWarning(ex, "Не удалось получить данные автомойки. Повтор через {Seconds} с", seconds);
+                logger.LogWarning(ex, "Не удалось получить данные автомойки. Повтор через {Seconds} с", _intervalSeconds);
             }
-            catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (OperationCanceledException)
             {
                 logger.LogWarning("Истекло время ожидания ответа API");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Не удалось сформировать или отправить заказ. Повтор на следующем такте генератора.");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
