@@ -9,4 +9,5 @@
   <Project Path="CarWash.Infrastructure.Ef/CarWash.Infrastructure.Ef.csproj" />
   <Project Path="CarWash.AppHost/CarWash.AppHost.csproj" />
   <Project Path="CarWash.Tests/CarWash.Tests.csproj" />
+  <Project Path="CarWash.Wasm/CarWash.Wasm.csproj" />
 </Solution>

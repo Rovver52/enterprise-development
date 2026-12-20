@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="../Logging/RussianConsoleFormatter.cs" Link="Logging/RussianConsoleFormatter.cs" />
     <ProjectReference Include="../CarWash.Api/CarWash.Api.csproj" />
+    <ProjectReference Include="../CarWash.Wasm/CarWash.Wasm.csproj" />
     <ProjectReference Include="../CarWash.Generator/CarWash.Generator.csproj" />
     <PackageReference Include="Aspire.Hosting.Kafka" Version="13.5.4" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.5.4" />

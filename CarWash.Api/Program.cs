@@ -12,6 +12,10 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddLogging(RussianConsoleFormatter.Configure);
 
+var clientOrigin = builder.Configuration["ClientOrigin"] ?? "http://localhost:5264";
+builder.Services.AddCors(options => options.AddPolicy("CarWashClient", policy =>
+    policy.WithOrigins(clientOrigin.TrimEnd('/')).AllowAnyHeader().AllowAnyMethod()));
+
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
     .ConfigureApiBehaviorOptions(options =>
@@ -63,5 +67,6 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/scalar/v1")).ExcludeFromDescription();
 }
 
+app.UseCors("CarWashClient");
 app.MapControllers();
 await app.RunAsync();

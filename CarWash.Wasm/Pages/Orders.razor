@@ -1,0 +1,64 @@
+@page "/orders"
+@inject CarWashClient Api
+
+<Records TItem="OrderResponse" TDraft="OrderRequest" Service="Api.Orders" LoadRelated="LoadReferencesAsync"
+         Title="Заказы" CreateTitle="Новый заказ" EditTitle="Изменить заказ"
+         Id="item => item.Id" Description="Describe" Draft="CreateDraft">
+    <Columns>
+        <th>№</th><th>Клиент</th><th>Автомобиль</th><th>Услуга</th><th>Бокс</th><th>Начало</th><th>Статус</th>
+    </Columns>
+    <Row Context="order">
+        <td>@order.Id</td>
+        <td>@Customer(order)</td>
+        <td>@Car(order)</td>
+        <td>@Service(order)</td>
+        <td>@order.BoxNumber</td>
+        <td title="Окончание: @LocalTime(order.EndTime)">@LocalTime(order.StartTime)</td>
+        <td>
+            <span class="status @(order.IsInProgress ? "active" : "")">
+                @(order.IsInProgress ? "На мойке" : order.StartTime > DateTime.UtcNow ? "Ожидает" : "Завершён")
+            </span>
+        </td>
+    </Row>
+    <Editor Context="draft">
+        <OrderFields Order="draft" Customers="_customers.Values" Cars="_cars.Values" Services="_services.Values" />
+    </Editor>
+</Records>
+
+@code {
+    private Dictionary<int, CustomerResponse> _customers = [];
+    private Dictionary<int, CarResponse> _cars = [];
+    private Dictionary<int, WashServiceResponse> _services = [];
+
+    private async Task LoadReferencesAsync()
+    {
+        var customers = Api.Customers.GetAllAsync();
+        var cars = Api.Cars.GetAllAsync();
+        var services = Api.Services.GetAllAsync();
+        await Task.WhenAll(customers, cars, services);
+        _customers = (await customers).ToDictionary(item => item.Id);
+        _cars = (await cars).ToDictionary(item => item.Id);
+        _services = (await services).ToDictionary(item => item.Id);
+    }
+
+    private string Customer(OrderResponse order) =>
+        _customers.GetValueOrDefault(order.CustomerId)?.FullName ?? $"№{order.CustomerId}";
+
+    private string Car(OrderResponse order) => _cars.TryGetValue(order.CarId, out var car)
+        ? $"{car.Brand} {car.LicensePlate}" : $"№{order.CarId}";
+
+    private string Service(OrderResponse order) =>
+        _services.GetValueOrDefault(order.WashServiceId)?.Name ?? $"№{order.WashServiceId}";
+
+    private string Describe(OrderResponse order) =>
+        $"№{order.Id} · {Customer(order)} · {Car(order)} · {Service(order)} · Бокс {order.BoxNumber} · {LocalTime(order.StartTime)}";
+
+    private static OrderRequest CreateDraft(OrderResponse? item) => new()
+    {
+        CustomerId = item?.CustomerId ?? 0,
+        CarId = item?.CarId ?? 0,
+        WashServiceId = item?.WashServiceId ?? 0,
+        BoxNumber = item?.BoxNumber ?? 1,
+        StartTime = item?.StartTime ?? DateTime.UtcNow
+    };
+}

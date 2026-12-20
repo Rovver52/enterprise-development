@@ -1,0 +1,123 @@
+@page "/"
+@inject CarWashClient Api
+
+<PageTitle>Обзор · Автомойка</PageTitle>
+<div class="heading">
+    <h1>Обзор автомойки</h1>
+    <button class="btn" disabled="@_loading" @onclick="RefreshAsync">
+        <MudIcon Icon="@Icons.Material.Outlined.Refresh" />Обновить
+    </button>
+</div>
+
+@if (_error is not null)
+{
+    <div role="alert">@_error</div>
+}
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_error is null)
+{
+    <div class="overview">
+        <section class="panel bay">
+            <h2>Сейчас на мойке</h2>
+            <strong>@_cars.Count</strong>
+            <div class="tags">
+                @foreach (var car in _cars)
+                {
+                    <span>@car.Brand · @car.LicensePlate</span>
+                }
+                @if (_cars.Count == 0)
+                {
+                    <span>Нет автомобилей</span>
+                }
+            </div>
+        </section>
+        <BoxAvailability />
+        <section class="panel">
+            <h2><MudIcon Icon="@Icons.Material.Outlined.People" />Топ клиентов <small>Посещения</small></h2>
+            @if (_customers.Count == 0)
+            {
+                <p>Пока нет посещений</p>
+            }
+            @foreach (var customer in _customers)
+            {
+                <div class="rank">
+                    <span class="avatar">@customer.FullName.Trim().FirstOrDefault()</span>
+                    @customer.FullName <b>@customer.VisitCount</b>
+                </div>
+            }
+        </section>
+        <section class="panel">
+            <h2><MudIcon Icon="@Icons.Material.Outlined.BarChart" />Популярные услуги <small>Заказы</small></h2>
+            @if (_popular.Count == 0)
+            {
+                <p>Пока нет заказов</p>
+            }
+            @foreach (var service in _popular)
+            {
+                <div class="rank">
+                    <span class="chart">@service.Name
+                        <progress value="@service.OrderCount" max="@_maxOrders"></progress>
+                    </span>
+                    <b>@service.OrderCount</b>
+                </div>
+            }
+        </section>
+        <section class="panel revenue">
+            <h2><MudIcon Icon="@Icons.Material.Outlined.Payments" />Выручка по услугам
+                <b>@Money(_revenue.Sum(item => item.Revenue))</b>
+            </h2>
+            @if (_revenue.Count == 0)
+            {
+                <p>Пока нет услуг</p>
+            }
+            <div class="totals">
+                @foreach (var item in _revenue)
+                {
+                    <div class="rank">@item.Name <b>@Money(item.Revenue)</b></div>
+                }
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private bool _loading;
+    private string? _error;
+    private IReadOnlyList<CarResponse> _cars = [];
+    private IReadOnlyList<TopCustomerResponse> _customers = [];
+    private IReadOnlyList<PopularServiceResponse> _popular = [];
+    private IReadOnlyList<ServiceRevenueResponse> _revenue = [];
+    private int _maxOrders;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var cars = Api.GetCurrentCarsAsync();
+            var customers = Api.GetTopCustomersAsync();
+            var services = Api.GetTopServicesAsync();
+            var revenue = Api.GetRevenuePerServiceAsync();
+            await Task.WhenAll(cars, customers, services, revenue);
+            _cars = await cars;
+            _customers = await customers;
+            _popular = await services;
+            _maxOrders = _popular.Select(item => item.OrderCount).Append(1).Max();
+            _revenue = (await revenue).OrderByDescending(item => item.Revenue).ToList();
+        }
+        catch (Exception ex) when (ex.UserMessage() is string message)
+        {
+            _error = message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

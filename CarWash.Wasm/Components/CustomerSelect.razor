@@ -1,0 +1,18 @@
+<label>Клиент
+    <select required value="@Value" @onchange="OnChange">
+        <option value="">Выберите клиента</option>
+        @foreach (var customer in Customers.OrderBy(item => item.FullName))
+        {
+            <option value="@customer.Id">@customer.FullName · @customer.Phone</option>
+        }
+    </select>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<CustomerResponse> Customers { get; set; } = [];
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    private Task OnChange(ChangeEventArgs args) =>
+        ValueChanged.InvokeAsync(int.TryParse(args.Value?.ToString(), out var id) ? id : 0);
+}

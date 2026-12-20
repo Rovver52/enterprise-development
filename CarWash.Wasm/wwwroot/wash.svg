@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" fill="none">
+  <defs>
+    <linearGradient id="glass" x2="0.9" y2="0.6"><stop stop-color="#6deaff"/><stop offset="1" stop-color="#155ec0"/></linearGradient>
+    <linearGradient id="body" x2=".15" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#b6eaff"/><stop offset="1" stop-color="#4198e5"/></linearGradient>
+    <path id="star" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12" fill="white"/>
+    <g id="wheel">
+      <ellipse rx="16" ry="22" fill="#06265e"/>
+      <ellipse rx="10" ry="16" cx="3" stroke="#90d5ff" stroke-width="3"/>
+      <ellipse rx="4" ry="7" cx="3" fill="#63bfff"/>
+    </g>
+  </defs>
+  <circle cx="221" cy="115" r="105" fill="#6feaff" opacity=".1"/>
+  <g stroke="#74e4ff" opacity=".65" stroke-width="2">
+    <path d="M55 160H310M87 169h154m30 0h44M151 180h112M53 127Q80 127 119 95M70 110Q105 98 133 66"/>
+    <circle cx="302" cy="50" r="7"/><circle cx="315" cy="32" r="3"/><circle cx="93" cy="84" r="5"/>
+  </g>
+  <ellipse cx="198" cy="151" rx="119" ry="10" fill="#0b377b" opacity=".58"/>
+  <use href="#wheel" x="123" y="133"/>
+  <use href="#wheel" x="263" y="120"/>
+  <path d="M89 142L86 125Q88 105 102 101L140 90L177 59Q185 53 198 53H245Q260 53 268 65L285 86Q302 89 302 103V126L293 130L210 149L104 148Z" fill="url(#body)" stroke="#d7f6ff" stroke-width="2"/>
+  <path d="M145 90L181 62Q186 58 198 58H232L215 93Z" fill="#0b427d"/>
+  <path d="M150 88L186 62L216 60L186 90ZM223 93L240 59Q253 57 262 69L277 87Z" fill="url(#glass)"/>
+  <path d="M251 60L260 89M201 112L293 93M242 95L246 132" stroke="#1973c9" stroke-width="3"/>
+  <path d="M91 111L205 116L202 145H96L87 134Z" fill="#2575c8"/>
+  <path d="M98 122L193 126L185 140L105 137Z" fill="#092f68"/>
+  <path d="M90 111L119 115L128 124L96 121ZM166 125L176 116L207 113L199 123Z" fill="white"/>
+  <path d="M112 103L182 106M219 91L235 88L236 94L221 96" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <use href="#wheel" x="222" y="136"/>
+  <use href="#wheel" transform="translate(287 117) scale(.8)"/>
+  <use href="#star" x="133" y="56"/><use href="#star" x="267" y="30"/><use href="#star" x="307" y="90"/>
+  <use href="#star" transform="translate(165 36) scale(.55)"/>
+</svg>

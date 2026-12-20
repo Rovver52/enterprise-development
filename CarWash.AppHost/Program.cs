@@ -26,4 +26,10 @@ builder.AddProject<Projects.CarWash_Generator>("carwash-generator")
     .WaitFor(kafka)
     .WaitFor(api);
 
+var client = builder.AddProject<Projects.CarWash_Wasm>("carwash-client")
+    .WithReference(api)
+    .WaitFor(api);
+
+api.WithEnvironment("ClientOrigin", client.GetEndpoint("http"));
+
 builder.Build().Run();

@@ -1,0 +1,193 @@
+@typeparam TItem where TItem : class
+@typeparam TDraft where TDraft : class
+@inject ISnackbar Snackbar
+
+<PageTitle>@Title · Автомойка</PageTitle>
+<div class="heading">
+    <h1>@Title</h1>
+    <div class="actions">
+        <button class="btn" title="Обновить" aria-label="Обновить" disabled="@_busy" @onclick="LoadAsync">
+            <MudIcon Icon="@Icons.Material.Outlined.Refresh" />
+        </button>
+        <button class="btn primary" disabled="@(_busy || _error is not null)" @onclick="() => Open(null)">
+            <MudIcon Icon="@Icons.Material.Outlined.Add" />@CreateTitle
+        </button>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div role="alert">@_error</div>
+}
+else
+{
+    <section class="panel records">
+        <div class="toolbar">
+            <label class="search">
+                <MudIcon Icon="@Icons.Material.Outlined.Search" />
+                <input type="search" placeholder="Поиск" aria-label="Поиск" @bind="_query"
+                       @bind:event="oninput" @bind:after="Filter" />
+            </label>
+            <span>Записей: @_filtered.Count</span>
+        </div>
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        <div class="scroll">
+            <table>
+                <thead><tr>@Columns<th>Действия</th></tr></thead>
+                <tbody>
+                    @foreach (var item in _filtered.Skip((_page - 1) * PageSize).Take(PageSize))
+                    {
+                        <tr @key="Id(item)">
+                            @Row(item)
+                            <td>
+                                <div class="actions">
+                                    <button class="icon" title="Изменить" aria-label="Изменить" disabled="@_busy" @onclick="() => Open(item)">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Edit" />
+                                    </button>
+                                    <button class="icon danger" title="Удалить" aria-label="Удалить" disabled="@_busy" @onclick="() => Open(item, true)">
+                                        <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!_busy && _filtered.Count == 0)
+        {
+            <p class="empty">@(_items.Count == 0 ? "Записей пока нет" : "Ничего не найдено")</p>
+        }
+        @if (_filtered.Count > PageSize)
+        {
+            <MudPagination @bind-Selected="_page" Count="@PageCount" Size="Size.Small" Class="ma-4" />
+        }
+    </section>
+}
+
+<MudDialog @bind-Visible="_visible" Options="_options">
+    <TitleContent><h2>@(_delete ? "Удалить запись?" : _selected is null ? CreateTitle : EditTitle)</h2></TitleContent>
+    <DialogContent>
+        <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            @if (_delete && _selected is not null)
+            {
+                <p>@Description(_selected)</p>
+            }
+            else if (_draft is not null)
+            {
+                <div class="fields">@Editor(_draft)</div>
+            }
+            @if (_formError is not null)
+            {
+                <div role="alert">@_formError</div>
+            }
+            <div class="actions end">
+                <button class="btn" type="button" disabled="@_busy" @onclick="() => _visible = false">Отмена</button>
+                <button class="btn @(_delete ? "remove" : "primary")" disabled="@_busy" type="submit">
+                    @(_delete ? "Удалить" : "Сохранить")
+                </button>
+            </div>
+        </form>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string CreateTitle { get; set; } = "";
+    [Parameter, EditorRequired] public string EditTitle { get; set; } = "";
+    [Parameter, EditorRequired] public ICrudService<TDraft, TItem> Service { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, int> Id { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, string> Description { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem?, TDraft> Draft { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment Columns { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TDraft> Editor { get; set; } = default!;
+    [Parameter] public Func<Task>? LoadRelated { get; set; }
+
+    private const int PageSize = 10;
+    private readonly DialogOptions _options = new() { FullWidth = true, MaxWidth = MaxWidth.ExtraSmall, BackdropClick = false };
+    private IReadOnlyList<TItem> _items = [];
+    private List<TItem> _filtered = [];
+    private int _page = 1;
+    private int PageCount => (_filtered.Count + PageSize - 1) / PageSize;
+    private string _query = "";
+    private bool _visible, _busy, _delete;
+    private string? _error, _formError;
+    private TItem? _selected;
+    private TDraft? _draft;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var items = Service.GetAllAsync();
+            await Task.WhenAll(items, LoadRelated?.Invoke() ?? Task.CompletedTask);
+            _items = await items;
+            Filter();
+        }
+        catch (Exception ex) when (ex.UserMessage() is string message)
+        {
+            _error = message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Filter()
+    {
+        _page = 1;
+        var query = _query.Trim();
+        _filtered = _items.OrderByDescending(Id)
+            .Where(item => query.Length == 0 || Description(item).Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private void Open(TItem? item, bool delete = false)
+    {
+        _selected = item;
+        _delete = delete;
+        _draft = delete ? null : Draft(item);
+        _formError = null;
+        _visible = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _formError = null;
+        try
+        {
+            if (_delete)
+                await Service.DeleteAsync(Id(_selected!));
+            else if (_selected is null)
+                await Service.CreateAsync(_draft!);
+            else
+                await Service.UpdateAsync(Id(_selected), _draft!);
+
+            _visible = false;
+            Snackbar.Add(_delete ? "Запись удалена" : "Данные сохранены", Severity.Success);
+            _query = "";
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex.UserMessage() is string message)
+        {
+            _formError = message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

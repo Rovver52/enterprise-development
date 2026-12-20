@@ -1,0 +1,33 @@
+@page "/cars"
+@inject CarWashClient Api
+
+<Records TItem="CarResponse" TDraft="CarRequest" Service="Api.Cars" LoadRelated="LoadCustomersAsync"
+         Title="Автомобили" CreateTitle="Добавить автомобиль" EditTitle="Изменить автомобиль"
+         Id="item => item.Id" Description="Describe" Draft="CreateDraft">
+    <Columns><th>Марка</th><th>Госномер</th><th>Владелец</th></Columns>
+    <Row Context="car">
+        <td>@car.Brand</td><td><span class="plate">@car.LicensePlate</span></td><td>@Owner(car)</td>
+    </Row>
+    <Editor Context="draft">
+        <label>Марка<input required pattern=".*\S.*" @bind="draft.Brand" /></label>
+        <label>Госномер<input required pattern=".*\S.*" @bind="draft.LicensePlate" /></label>
+        <CustomerSelect Customers="_customers.Values" @bind-Value="draft.CustomerId" />
+    </Editor>
+</Records>
+
+@code {
+    private Dictionary<int, CustomerResponse> _customers = [];
+
+    private async Task LoadCustomersAsync() =>
+        _customers = (await Api.Customers.GetAllAsync()).ToDictionary(customer => customer.Id);
+
+    private string Owner(CarResponse car) => _customers.GetValueOrDefault(car.CustomerId)?.FullName ?? $"№{car.CustomerId}";
+    private string Describe(CarResponse car) => $"{car.Brand} {car.LicensePlate} · {Owner(car)}";
+
+    private static CarRequest CreateDraft(CarResponse? item) => new()
+    {
+        Brand = item?.Brand ?? "",
+        LicensePlate = item?.LicensePlate ?? "",
+        CustomerId = item?.CustomerId ?? 0
+    };
+}

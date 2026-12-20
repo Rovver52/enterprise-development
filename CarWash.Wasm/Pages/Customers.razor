@@ -1,0 +1,25 @@
+@page "/customers"
+@inject CarWashClient Api
+
+<Records TItem="CustomerResponse" TDraft="CustomerRequest" Service="Api.Customers"
+         Title="Клиенты" CreateTitle="Добавить клиента" EditTitle="Изменить клиента"
+         Id="item => item.Id" Description="Describe" Draft="CreateDraft">
+    <Columns><th>ФИО</th><th>Телефон</th></Columns>
+    <Row Context="customer">
+        <td>@customer.FullName</td><td>@customer.Phone</td>
+    </Row>
+    <Editor Context="draft">
+        <label>ФИО<input required pattern=".*\S.*" @bind="draft.FullName" /></label>
+        <label>Телефон<input type="tel" required pattern=".*\S.*" @bind="draft.Phone" /></label>
+    </Editor>
+</Records>
+
+@code {
+    private static string Describe(CustomerResponse item) => $"{item.FullName} · {item.Phone}";
+
+    private static CustomerRequest CreateDraft(CustomerResponse? item) => new()
+    {
+        FullName = item?.FullName ?? "",
+        Phone = item?.Phone ?? ""
+    };
+}

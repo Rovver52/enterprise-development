@@ -1,0 +1,25 @@
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<header>
+    <div class="wrap bar">
+        <a class="brand" href="/"><img src="mark.svg" alt="" width="38" />Автомойка</a>
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All"><MudIcon Icon="@Icons.Material.Outlined.Dashboard" />Обзор</NavLink>
+            <NavLink href="orders"><MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" />Заказы</NavLink>
+            <NavLink href="customers"><MudIcon Icon="@Icons.Material.Outlined.People" />Клиенты</NavLink>
+            <NavLink href="cars"><MudIcon Icon="@Icons.Material.Outlined.DirectionsCar" />Автомобили</NavLink>
+            <NavLink href="services"><MudIcon Icon="@Icons.Material.Outlined.LocalOffer" />Услуги</NavLink>
+        </nav>
+    </div>
+</header>
+<main class="wrap">
+    <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="@typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+    </Router>
+</main>

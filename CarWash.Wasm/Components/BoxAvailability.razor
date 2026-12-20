@@ -1,0 +1,51 @@
+@inject CarWashClient Api
+
+<section class="panel box">
+    <h2><MudIcon Icon="@Icons.Material.Outlined.Garage" />Доступность бокса</h2>
+    <form class="inline" @onsubmit="CheckAsync" @onsubmit:preventDefault>
+        <label>Номер бокса
+            <input type="number" min="1" max="@int.MaxValue" required @bind="_number" disabled="@_loading" />
+        </label>
+        <button class="btn primary" disabled="@_loading">Проверить</button>
+    </form>
+    <div aria-live="polite">
+        @if (_error is not null)
+        {
+            <div role="alert">@_error</div>
+        }
+        else if (_result is not null)
+        {
+            <p class="availability"><MudIcon Icon="@Icons.Material.Outlined.Schedule" />
+                Бокс №@_result.BoxNumber доступен с @LocalTime(_result.AvailableFrom)
+            </p>
+        }
+    </div>
+</section>
+
+@code {
+    private int _number = 1;
+    private BoxAvailabilityResponse? _result;
+    private string? _error;
+    private bool _loading;
+
+    protected override Task OnInitializedAsync() => CheckAsync();
+
+    private async Task CheckAsync()
+    {
+        _loading = true;
+        _error = null;
+        _result = null;
+        try
+        {
+            _result = await Api.GetBoxAvailabilityAsync(_number);
+        }
+        catch (Exception ex) when (ex.UserMessage() is string message)
+        {
+            _error = message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,38 @@
+@page "/services"
+@inject CarWashClient Api
+
+<Records TItem="WashServiceResponse" TDraft="WashServiceRequest" Service="Api.Services"
+         Title="Услуги" CreateTitle="Добавить услугу" EditTitle="Изменить услугу"
+         Id="item => item.Id" Description="Describe" Draft="CreateDraft">
+    <Columns><th>Услуга</th><th>Категория</th><th>Длительность</th><th>Стоимость</th></Columns>
+    <Row Context="service">
+        <td>@service.Name</td><td>@CategoryName(service.Category)</td>
+        <td>@service.DurationMinutes мин</td><td>@Money(service.Cost)</td>
+    </Row>
+    <Editor Context="draft">
+        <label>Название<input required pattern=".*\S.*" @bind="draft.Name" /></label>
+        <label>Категория автомобиля
+            <select @bind="draft.Category">
+                @foreach (var category in Enum.GetValues<CarCategoryDto>())
+                {
+                    <option value="@category">@CategoryName(category)</option>
+                }
+            </select>
+        </label>
+        <label>Длительность, мин<input type="number" min="1" max="@int.MaxValue" required @bind="draft.DurationMinutes" /></label>
+        <label>Стоимость, ₽<input type="number" min="0" step="0.01" required @bind="draft.Cost" /></label>
+    </Editor>
+</Records>
+
+@code {
+    private static string Describe(WashServiceResponse item) =>
+        $"{item.Name} · {CategoryName(item.Category)} · {Money(item.Cost)}";
+
+    private static WashServiceRequest CreateDraft(WashServiceResponse? item) => new()
+    {
+        Name = item?.Name ?? "",
+        Category = item?.Category ?? CarCategoryDto.Sedan,
+        DurationMinutes = item?.DurationMinutes ?? 30,
+        Cost = item?.Cost ?? 0
+    };
+}
